@@ -2,6 +2,41 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+## Node interfaces and wiring
+
+Run Kai0 inference from joint state and camera frames. The policy streams actions to a robot or benchmark. Enable session_endpoint to control inference through the Gateway.
+
+| Entry point | Inputs | Outputs | Typical upstream | Typical downstream |
+| --- | --- | --- | --- | --- |
+| `kai0 infer` | `tick`, `policy_command`, `proprio_state`, `image/*`, `tool_in` (session mode) | `action`, `policy_command_status` (optional), `tool_out` (session mode) | sensor / robot / benchmark / gateway | robot / benchmark / gateway |
+
+Declared commands · [pyproject.toml](pyproject.toml) (`kai0`, `kai0-infer-once`, `kai0-infer`)
+
+Port definitions · [contract.py](inference/contract.py) · [main.py](inference/main.py) · [session_runner.py](inference/session_runner.py)
+
+Example connections
+
+- [examples/dora_bench_libero/dataflow.yaml](examples/dora_bench_libero/dataflow.yaml) — `libero_benchmark/policy_command` → `kai0_policy/policy_command` · `kai0_policy/action` → `libero_benchmark/action`
+
+### Endpoints and Tool bindings
+
+The provider announces its descriptor over `tool_out` and receives Gateway messages on `tool_in`. Public Tool IDs come from `tools.specs` in the deployment profile.
+
+Registration is enabled in `session_endpoint` mode.
+
+| Endpoint | Operation | Semantics | What it does |
+| --- | --- | --- | --- |
+| `policy.runner` | `serve` | Session | Manage an inference session. |
+
+Descriptor and registration · [session_endpoint.py](inference/session_endpoint.py) · [endpoint_lease.py](inference/endpoint_lease.py) · [session_runner.py](inference/session_runner.py)
+
+### Version lines
+
+| Branch | Runtime family | Source for this line |
+| --- | --- | --- |
+| `main` | Forge 2.x | [pyproject.toml](pyproject.toml) · [interface](inference/session_endpoint.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/operator-kai0/blob/ac5d7c898303e4453a54b924c0999aa3e08ab1d7/pyproject.toml) · [interface](https://github.com/PhyAgentOS/operator-kai0/blob/ac5d7c898303e4453a54b924c0999aa3e08ab1d7/inference/session_endpoint.py) |
+
 ## BREAKING CHANGE: Forge 2.x / Dora 1.x migration
 
 This migration from Forge 1.x / Dora 0.4.x requires coordinated deployment. Align the Forge packages, Dora CLI/coordinator/daemon, this node and its peer nodes before connecting a dataflow; replacing only one node in a Forge 1.x deployment is unsupported. Rebuild and redeploy executable artifacts with the matching environment. Keep `stable/1.x` for deployments that still use the previous stack.
