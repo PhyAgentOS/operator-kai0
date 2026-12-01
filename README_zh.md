@@ -2,6 +2,41 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
+## 节点接口与接线
+
+使用关节状态和相机图像运行 Kai0 推理，将动作发送给机器人或评测节点。开启 session_endpoint 后，可通过 Gateway 管理推理会话。
+
+| 运行入口 | 输入 | 输出 | 常见上游类型 | 常见下游类型 |
+| --- | --- | --- | --- | --- |
+| `kai0 infer` | `tick`, `policy_command`, `proprio_state`, `image/*`, `tool_in` (会话模式) | `action`, `policy_command_status` (可选), `tool_out` (会话模式) | 传感器 / 机器人 / 评测节点 / Gateway | 机器人 / 评测节点 / Gateway |
+
+命令定义 · [pyproject.toml](pyproject.toml) (`kai0`, `kai0-infer-once`, `kai0-infer`)
+
+端口定义 · [contract.py](inference/contract.py) · [main.py](inference/main.py) · [session_runner.py](inference/session_runner.py)
+
+示例接线
+
+- [examples/dora_bench_libero/dataflow.yaml](examples/dora_bench_libero/dataflow.yaml) — `libero_benchmark/policy_command` → `kai0_policy/policy_command` · `kai0_policy/action` → `libero_benchmark/action`
+
+### Endpoint 注册与 Tool 映射
+
+提供节点通过 `tool_out` 通告描述符，从 `tool_in` 接收 Gateway 消息。对外 Tool ID 由部署 profile 的 `tools.specs` 配置。
+
+在 `session_endpoint` 模式下启用注册。
+
+| Endpoint | Operation | 语义 | 功能 |
+| --- | --- | --- | --- |
+| `policy.runner` | `serve` | Session | 管理策略推理会话。 |
+
+描述符与注册实现 · [session_endpoint.py](inference/session_endpoint.py) · [endpoint_lease.py](inference/endpoint_lease.py) · [session_runner.py](inference/session_runner.py)
+
+### 版本适用范围
+
+| 分支 | 运行环境 | 对应版本源码 |
+| --- | --- | --- |
+| `main` | Forge 2.x | [pyproject.toml](pyproject.toml) · [接口实现](inference/session_endpoint.py) |
+| `stable/1.x` | Forge 1.x | [pyproject.toml](https://github.com/PhyAgentOS/operator-kai0/blob/ac5d7c898303e4453a54b924c0999aa3e08ab1d7/pyproject.toml) · [接口实现](https://github.com/PhyAgentOS/operator-kai0/blob/ac5d7c898303e4453a54b924c0999aa3e08ab1d7/inference/session_endpoint.py) |
+
 ## BREAKING CHANGE：Forge 2.x / Dora 1.x 迁移
 
 本次从 Forge 1.x / Dora 0.4.x 升级需要协同部署。节点对接前必须对齐 Forge 包、Dora CLI/coordinator/daemon、本节点及上下游节点的版本；不支持在 Forge 1.x 部署中只替换单个节点。可执行产物也需要使用匹配环境重新构建和部署。仍使用旧技术栈的部署请保留在 `stable/1.x`。
